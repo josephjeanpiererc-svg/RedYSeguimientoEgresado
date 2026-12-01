@@ -19,9 +19,10 @@ abstract interface class MessagingGateway {
 }
 
 class MessagingServiceException implements Exception {
-  const MessagingServiceException(this.message);
+  const MessagingServiceException(this.message, {this.statusCode});
 
   final String message;
+  final int? statusCode;
 
   @override
   String toString() => message;
@@ -86,14 +87,71 @@ class MessagingService implements MessagingGateway {
         'El egresado no tiene un correo válido registrado.',
       );
     }
-    await _request({
-      'accion': 'enviarcorreo',
-      'hoja': 'comunicaciones',
-      'idegresado': idegresado,
-      'correo': recipient,
-      'email': recipient,
-      'asunto': asunto,
-      'mensaje': mensaje,
+    final requestStartedAt = DateTime.now().toUtc();
+    try {
+      await _request({
+        'accion': 'enviarcorreo',
+        'hoja': 'comunicaciones',
+        'idegresado': idegresado,
+        'correo': recipient,
+        'email': recipient,
+        'asunto': asunto,
+        'mensaje': mensaje,
+      });
+    } on MessagingServiceException catch (error) {
+      if (error.statusCode != 302) rethrow;
+      try {
+        final messages = await listMessages(idegresado: idegresado);
+        if (_wasEmailRecorded(
+          messages,
+          idegresado: idegresado,
+          correo: recipient,
+          asunto: asunto,
+          mensaje: mensaje,
+          notBefore: requestStartedAt.subtract(const Duration(minutes: 2)),
+        )) {
+          return;
+        }
+      } on Object catch (verificationError) {
+        throw MessagingServiceException(
+          'El Apps Script respondió con HTTP 302. No se pudo confirmar si el '
+          'correo fue registrado; revisa el historial antes de intentar '
+          'enviarlo otra vez. $verificationError',
+          statusCode: 302,
+        );
+      }
+      throw const MessagingServiceException(
+        'Apps Script respondió con HTTP 302 y no se encontró el correo en el '
+        'historial. Verifica el historial antes de intentar enviarlo otra vez.',
+        statusCode: 302,
+      );
+    }
+  }
+
+  bool _wasEmailRecorded(
+    List<Map<String, dynamic>> messages, {
+    required String idegresado,
+    required String correo,
+    required String asunto,
+    required String mensaje,
+    required DateTime notBefore,
+  }) {
+    final notAfter = DateTime.now().toUtc().add(const Duration(minutes: 2));
+    return messages.any((message) {
+      final type = message['tipo']?.toString().trim().toLowerCase();
+      final email = (message['correo'] ?? message['email'])
+          ?.toString()
+          .trim()
+          .toLowerCase();
+      final date = DateTime.tryParse(message['fecha']?.toString() ?? '');
+      return message['idegresado']?.toString().trim() == idegresado.trim() &&
+          type == 'enviado' &&
+          email == correo.trim().toLowerCase() &&
+          message['asunto']?.toString().trim() == asunto.trim() &&
+          message['mensaje']?.toString().trim() == mensaje.trim() &&
+          date != null &&
+          !date.isBefore(notBefore) &&
+          !date.isAfter(notAfter);
     });
   }
 
@@ -187,7 +245,7 @@ class MessagingService implements MessagingGateway {
       }
     }
 
-    late final http.Response response;
+    late http.Response response;
     try {
       final stopwatch = Stopwatch()..start();
       final streamed = await _httpClient.send(request).timeout(requestTimeout);
@@ -202,6 +260,9 @@ class MessagingService implements MessagingGateway {
       }
       response = await http.Response.fromStream(streamed)
           .timeout(remainingTimeout);
+      if (response.statusCode == 302) {
+        response = await _followAppsScriptContentRedirect(response, endpoint);
+      }
     } on TimeoutException {
       throw const MessagingServiceException(
         'Google Apps Script no respondió a tiempo. Inténtalo nuevamente.',
@@ -214,6 +275,7 @@ class MessagingService implements MessagingGateway {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw MessagingServiceException(
         'Apps Script respondió con HTTP ${response.statusCode}.',
+        statusCode: response.statusCode,
       );
     }
 
@@ -231,6 +293,40 @@ class MessagingService implements MessagingGateway {
       );
     }
     return result;
+  }
+
+  Future<http.Response> _followAppsScriptContentRedirect(
+    http.Response redirect,
+    Uri endpoint,
+  ) async {
+    final location = redirect.headers['location'];
+    if (location == null || location.trim().isEmpty) return redirect;
+
+    final target = (redirect.request?.url ?? endpoint).resolve(location);
+    if (target.scheme != 'https' ||
+        target.host != 'script.googleusercontent.com' ||
+        !target.path.startsWith('/macros/echo')) {
+      return redirect;
+    }
+
+    final request = http.Request('GET', target)
+      ..followRedirects = true
+      ..maxRedirects = 5
+      ..headers['Accept'] = 'application/json';
+    try {
+      final streamed = await _httpClient.send(request).timeout(requestTimeout);
+      return await http.Response.fromStream(streamed).timeout(requestTimeout);
+    } on TimeoutException {
+      throw MessagingServiceException(
+        'Apps Script procesó el envío, pero la respuesta redirigida no llegó '
+        'en ${requestTimeout.inSeconds} segundos.',
+      );
+    } on http.ClientException catch (error) {
+      throw MessagingServiceException(
+        'Apps Script procesó el envío, pero no se pudo leer su respuesta: '
+        '${error.message}',
+      );
+    }
   }
 
   static Uri _urlForLogs(Uri url) {

@@ -329,12 +329,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
       DateTime.fromMillisecondsSinceEpoch(0);
 
   Future<void> _showNotifications() async {
+    final unreadNotifications = _notifications
+        .where((notification) => !_isRead(notification))
+        .toList();
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => NotificationsSheet(
-        messages: _notifications,
+        messages: unreadNotifications,
         readKeys: _readNotificationKeys,
         registryService: _registryService,
         cachedGraduates: _notificationGraduateCache,

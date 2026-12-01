@@ -484,7 +484,7 @@ class RegistryService implements RegistryGateway {
       }
     }
 
-    late final http.Response response;
+    late http.Response response;
     try {
       final stopwatch = Stopwatch()..start();
       final streamed = await _httpClient.send(request).timeout(requestTimeout);
@@ -495,6 +495,9 @@ class RegistryService implements RegistryGateway {
       }
       response = await http.Response.fromStream(streamed)
           .timeout(remainingTimeout);
+      if (response.statusCode == 302) {
+        response = await _followAppsScriptContentRedirect(response, endpoint);
+      }
       if (kDebugMode) {
         debugPrint(
           'Google Apps Script response: URL=${_urlForLogs(finalUrl)}, '
@@ -569,6 +572,40 @@ class RegistryService implements RegistryGateway {
       );
     }
     return result;
+  }
+
+  Future<http.Response> _followAppsScriptContentRedirect(
+    http.Response redirect,
+    Uri endpoint,
+  ) async {
+    final location = redirect.headers['location'];
+    if (location == null || location.trim().isEmpty) return redirect;
+
+    final target = (redirect.request?.url ?? endpoint).resolve(location);
+    if (target.scheme != 'https' ||
+        target.host != 'script.googleusercontent.com' ||
+        !target.path.startsWith('/macros/echo')) {
+      return redirect;
+    }
+
+    final request = http.Request('GET', target)
+      ..followRedirects = true
+      ..maxRedirects = 5
+      ..headers['Accept'] = 'application/json';
+    try {
+      final streamed = await _httpClient.send(request).timeout(requestTimeout);
+      return await http.Response.fromStream(streamed).timeout(requestTimeout);
+    } on TimeoutException {
+      throw RegistryServiceException(
+        'Apps Script guardó la solicitud, pero la respuesta redirigida '
+        'no llegó en ${requestTimeout.inSeconds} segundos.',
+      );
+    } on http.ClientException catch (error) {
+      throw RegistryServiceException(
+        'Apps Script guardó la solicitud, pero no se pudo leer su respuesta: '
+        '${error.message}',
+      );
+    }
   }
 
   static Uri _urlForLogs(Uri url) {
