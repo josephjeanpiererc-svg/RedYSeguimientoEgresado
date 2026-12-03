@@ -820,12 +820,29 @@ class _ComposeEmailScreenState extends State<ComposeEmailScreen> {
     );
   }
 
-  InputDecoration _decoration(String label) => InputDecoration(
-    labelText: label,
-    filled: true,
-    fillColor: Colors.white,
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-  );
+  InputDecoration _decoration(String label) {
+    final colors = Theme.of(context).colorScheme;
+    return InputDecoration(
+      labelText: label,
+      labelStyle: TextStyle(color: colors.onSurfaceVariant),
+      floatingLabelStyle: TextStyle(color: colors.primary),
+      hintStyle: TextStyle(color: colors.onSurfaceVariant),
+      filled: true,
+      fillColor: colors.surfaceContainerHighest,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: colors.outline),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: colors.outline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: colors.primary, width: 2),
+      ),
+    );
+  }
 }
 
 String graduateEmailAddress(Map<String, dynamic> graduate) {

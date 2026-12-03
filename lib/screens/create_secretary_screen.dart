@@ -116,6 +116,7 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final verificationEmail = _verificationEmail;
     if (verificationEmail != null) {
       return Center(
@@ -132,36 +133,43 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
                   color: appBlue,
                 ),
                 const SizedBox(height: 20),
-                const Text(
+                Text(
                   'Revisa tu correo',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: appNavy,
+                    color: colors.onSurface,
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Hemos enviado un enlace a tu correo para verificar la cuenta.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: appMuted, fontSize: 15, height: 1.5),
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 15,
+                    height: 1.5,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 SelectableText(
                   verificationEmail,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: appNavy,
+                  style: TextStyle(
+                    color: colors.onSurface,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Revisa también la carpeta de correo no deseado.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: appMuted, fontSize: 13),
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
                 ),
                 const SizedBox(height: 24),
                 FilledButton.icon(
@@ -184,33 +192,33 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
         children: [
           const InstitutionHero(),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Añadir un Usuario Nuevo',
             style: TextStyle(
-              color: appBlue,
+              color: colors.primary,
               fontSize: 14,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Crear Usuario:',
             style: TextStyle(
-              color: appNavy,
+              color: colors.onSurface,
               fontSize: 25,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'El trabajo y la salud de nuestro Alumno:',
-            style: TextStyle(color: appMuted, fontSize: 14),
+            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 14),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Datos Personales:',
             style: TextStyle(
-              color: appNavy,
+              color: colors.onSurface,
               fontSize: 20,
               fontWeight: FontWeight.w700,
             ),
@@ -260,10 +268,10 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'Usuario y Contraseña:',
                   style: TextStyle(
-                    color: appNavy,
+                    color: colors.onSurface,
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
                   ),
@@ -295,7 +303,7 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined,
                           size: 18,
-                          color: appMuted,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                       validator: (value) {
@@ -311,10 +319,10 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'Datos Institucionales o Trabajo:',
                   style: TextStyle(
-                    color: appNavy,
+                    color: colors.onSurface,
                     fontSize: 19,
                     fontWeight: FontWeight.w700,
                   ),
@@ -354,10 +362,10 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          const Center(
+          Center(
             child: Text(
               'Contactos ficticios para mostrar el diseño.',
-              style: TextStyle(color: appMuted, fontSize: 11),
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 11),
             ),
           ),
         ],
@@ -366,15 +374,16 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
   }
 
   Widget _buildAreaDropdown() {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Area Perteneciente:',
             style: TextStyle(
-              color: Color(0xFF344C6D),
+              color: colors.onSurfaceVariant,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -385,9 +394,11 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
             initialValue: null,
             isExpanded: true,
             menuMaxHeight: 320,
+            style: TextStyle(color: colors.onSurface),
             decoration: InputDecoration(
               filled: true,
-              fillColor: const Color(0xFFEDF2F7),
+              fillColor: colors.surfaceContainerHighest,
+              hintStyle: TextStyle(color: colors.onSurfaceVariant),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 10,
@@ -399,7 +410,7 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(9),
-                borderSide: const BorderSide(color: appBlue, width: 1.3),
+                borderSide: BorderSide(color: colors.primary, width: 1.3),
               ),
               errorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(9),
@@ -442,6 +453,7 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
     int maxLines = 1,
     String? Function(String?)? validator,
   }) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Column(
@@ -449,8 +461,8 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: Color(0xFF344C6D),
+            style: TextStyle(
+              color: colors.onSurfaceVariant,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -458,13 +470,15 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
           const SizedBox(height: 4),
           TextFormField(
             controller: controller,
+            style: TextStyle(color: colors.onSurface),
             keyboardType: keyboardType,
             obscureText: obscureText,
             maxLines: obscureText ? 1 : maxLines,
             decoration: InputDecoration(
               suffixIcon: suffixIcon,
               filled: true,
-              fillColor: const Color(0xFFEDF2F7),
+              fillColor: colors.surfaceContainerHighest,
+              hintStyle: TextStyle(color: colors.onSurfaceVariant),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 10,
@@ -476,7 +490,7 @@ class _CreateSecretaryScreenState extends State<CreateSecretaryScreen> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(9),
-                borderSide: const BorderSide(color: appBlue, width: 1.3),
+                borderSide: BorderSide(color: colors.primary, width: 1.3),
               ),
               errorBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(9),
@@ -509,12 +523,13 @@ class _FormSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 5),
       decoration: BoxDecoration(
-        color: const Color(0xFFDCE3EA),
+        color: colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFD0D8E0)),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -92,6 +92,9 @@ class _GraduatesScreenState extends State<GraduatesScreen> {
       existingDnis: (_cachedDirectory?.graduates ?? const []).map(
         (graduate) => graduate['dni']?.toString() ?? '',
       ),
+      existingProgramIds: (_cachedDirectory?.programs ?? const []).map(
+        (program) => program['idprograma']?.toString() ?? '',
+      ),
     );
     final validRows = graduateImportValidRows(rowStatuses);
     final confirmed = await showDialog<bool>(
@@ -254,6 +257,7 @@ class _GraduatesScreenState extends State<GraduatesScreen> {
           return graduateFullName(first).compareTo(graduateFullName(second));
         });
 
+        final colors = Theme.of(context).colorScheme;
         return RefreshIndicator(
           onRefresh: _reload,
           child: ListView(
@@ -273,41 +277,50 @@ class _GraduatesScreenState extends State<GraduatesScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Conecta con tus egresados',
                 style: TextStyle(
-                  color: appNavy,
+                  color: colors.onSurface,
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Busca egresados y revisa el historial de correo.',
-                style: TextStyle(color: appMuted, fontSize: 12),
+                style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
               ),
               const SizedBox(height: 16),
               TextField(
                 key: const Key('graduateSearchField'),
                 controller: _searchController,
                 onChanged: (value) => setState(() => _search = value.trim()),
+                style: TextStyle(color: colors.onSurface),
                 decoration: InputDecoration(
                   hintText: 'Buscar por ID, DNI, nombre, carrera o promoción',
-                  prefixIcon: const Icon(Icons.search),
+                  hintStyle: TextStyle(color: colors.onSurfaceVariant),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: colors.onSurfaceVariant,
+                  ),
                   suffixIcon: IconButton(
                     tooltip: 'Actualizar egresados y conversaciones',
                     onPressed: _reload,
-                    icon: const Icon(Icons.refresh),
+                    icon: Icon(Icons.refresh, color: colors.onSurfaceVariant),
                   ),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: colors.surfaceContainerHighest,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFD4DDE7)),
+                    borderSide: BorderSide(color: colors.outline),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFFD4DDE7)),
+                    borderSide: BorderSide(color: colors.outline),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: colors.primary, width: 2),
                   ),
                 ),
               ),
@@ -322,10 +335,10 @@ class _GraduatesScreenState extends State<GraduatesScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              const Text(
+              Text(
                 'Tus egresados',
                 style: TextStyle(
-                  color: appNavy,
+                  color: colors.onSurface,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),

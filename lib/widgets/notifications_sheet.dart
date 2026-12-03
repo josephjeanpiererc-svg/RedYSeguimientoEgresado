@@ -20,7 +20,7 @@ class NotificationsSheet extends StatefulWidget {
   final RegistryGateway registryService;
   final List<Map<String, dynamic>>? cachedGraduates;
   final Object? error;
-  final Future<void> Function() onRefresh;
+  final Future<List<Map<String, dynamic>>> Function() onRefresh;
   final Future<void> Function(Map<String, dynamic>) onOpen;
 
   @override
@@ -29,13 +29,34 @@ class NotificationsSheet extends StatefulWidget {
 
 class _NotificationsSheetState extends State<NotificationsSheet> {
   late Future<List<Map<String, dynamic>>> _graduates;
+  late List<Map<String, dynamic>> _messages;
+  Object? _refreshError;
+  bool _isRefreshing = false;
 
   @override
   void initState() {
     super.initState();
+    _messages = widget.messages;
     _graduates = widget.cachedGraduates == null
         ? _loadGraduates()
         : Future.value(widget.cachedGraduates);
+  }
+
+  Future<void> _refresh() async {
+    if (_isRefreshing) return;
+    setState(() {
+      _isRefreshing = true;
+      _refreshError = null;
+    });
+    try {
+      final messages = await widget.onRefresh();
+      if (!mounted) return;
+      setState(() => _messages = messages);
+    } catch (error) {
+      if (mounted) setState(() => _refreshError = error);
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
   }
 
   Future<List<Map<String, dynamic>>> _loadGraduates() async {
@@ -105,6 +126,7 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final error = _refreshError ?? widget.error;
     return FractionallySizedBox(
       heightFactor: 0.78,
       child: Column(
@@ -125,22 +147,28 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                 ),
                 IconButton(
                   tooltip: 'Actualizar notificaciones',
-                  onPressed: widget.onRefresh,
-                  icon: const Icon(Icons.refresh),
+                  onPressed: _isRefreshing ? null : _refresh,
+                  icon: _isRefreshing
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh),
                 ),
               ],
             ),
           ),
-          if (widget.error != null)
+          if (error != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Text(
-                'No se pudieron actualizar los mensajes: ${widget.error}',
+                'No se pudieron actualizar los mensajes: $error',
                 style: const TextStyle(color: Colors.red, fontSize: 12),
               ),
             ),
           Expanded(
-            child: widget.messages.isEmpty
+            child: _messages.isEmpty
                 ? const Center(
                     child: Text(
                       'No hay notificaciones pendientes.',
@@ -175,9 +203,9 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                             const LinearProgressIndicator(minHeight: 2),
                           Expanded(
                             child: ListView.builder(
-                              itemCount: widget.messages.length,
+                              itemCount: _messages.length,
                               itemBuilder: (context, index) {
-                                final notification = widget.messages[index];
+                                final notification = _messages[index];
                                 final isRead = widget.readKeys.contains(
                                   _notificationKey(notification),
                                 );

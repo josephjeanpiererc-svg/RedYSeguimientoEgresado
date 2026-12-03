@@ -348,10 +348,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Future<void> _refreshNotificationsFromSheet() async {
-    Navigator.of(context).pop();
+  Future<List<Map<String, dynamic>>> _refreshNotificationsFromSheet() async {
     await _loadNotifications();
-    if (mounted) await _showNotifications();
+    final error = _notificationError;
+    if (error != null) throw error;
+    return _notifications
+        .where((notification) => !_isRead(notification))
+        .toList();
   }
 
   Future<void> _openNotificationChat(Map<String, dynamic> notification) async {
@@ -548,7 +551,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             NavigationDestination(
               icon: Icon(Icons.person_add_alt_1_outlined),
-              label: 'Añadir usuario',
+              label: 'Crear',
+              tooltip: 'Crear nuevo usuario',
             ),
             NavigationDestination(
               icon: Icon(Icons.person_outline_rounded),

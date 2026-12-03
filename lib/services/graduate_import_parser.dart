@@ -157,10 +157,15 @@ GraduateImportData parseGraduateImport(String filename, List<int> bytes) {
 List<GraduateImportRowStatus> validateGraduateImportRows(
   List<Map<String, String>> rows, {
   Iterable<String> existingDnis = const [],
+  Iterable<String>? existingProgramIds,
 }) {
   final knownDnis = existingDnis
       .map((dni) => dni.trim())
       .where((dni) => dni.isNotEmpty)
+      .toSet();
+  final knownProgramIds = existingProgramIds
+      ?.map((id) => id.trim())
+      .where((id) => id.isNotEmpty)
       .toSet();
   final seenDnis = <String>{};
   final statuses = <GraduateImportRowStatus>[];
@@ -172,6 +177,14 @@ List<GraduateImportRowStatus> validateGraduateImportRows(
       if ((row[column] ?? '').trim().isEmpty) {
         errors.add('Fila $rowNumber: falta completar $column.');
       }
+    }
+    final programId = (row['idprograma'] ?? '').trim();
+    if (knownProgramIds != null &&
+        programId.isNotEmpty &&
+        !knownProgramIds.contains(programId)) {
+      errors.add(
+        'Fila $rowNumber: el programa $programId no existe en programasestudio.',
+      );
     }
     final dni = (row['dni'] ?? '').trim();
     if (dni.isNotEmpty) {

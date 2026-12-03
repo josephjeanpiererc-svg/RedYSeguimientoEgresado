@@ -136,6 +136,8 @@ class _RegistryListScreenState extends State<RegistryListScreen> {
   final _searchController = TextEditingController();
   late Future<List<Map<String, dynamic>>> _records;
   String _query = '';
+  int _currentPage = 0;
+  final ScrollController _listScrollController = ScrollController();
 
   @override
   void initState() {
@@ -146,6 +148,7 @@ class _RegistryListScreenState extends State<RegistryListScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _listScrollController.dispose();
     super.dispose();
   }
 
@@ -154,6 +157,13 @@ class _RegistryListScreenState extends State<RegistryListScreen> {
       _records = widget.registryService.listRecords(widget.entity.name);
     });
     await _records;
+  }
+
+  void _goToPage(int page) {
+    setState(() => _currentPage = page);
+    if (_listScrollController.hasClients) {
+      _listScrollController.jumpTo(0);
+    }
   }
 
   Future<void> _openCreate() async {
@@ -238,21 +248,45 @@ class _RegistryListScreenState extends State<RegistryListScreen> {
                   child: TextField(
                     key: const Key('registrySearchField'),
                     controller: _searchController,
-                    onChanged: (value) =>
-                        setState(() => _query = value.trim().toLowerCase()),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    onChanged: (value) => setState(() {
+                      _query = value.trim().toLowerCase();
+                      _currentPage = 0;
+                    }),
                     decoration: InputDecoration(
                       hintText:
                           'Buscar por ${widget.entity.idField} o campos clave',
-                      prefixIcon: const Icon(Icons.search),
+                      hintStyle: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      prefixIcon: Icon(
+                        Icons.search,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFFD4DDE7)),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Color(0xFFD4DDE7)),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: Theme.of(context).colorScheme.primary,
+                          width: 2,
+                        ),
                       ),
                     ),
                   ),
@@ -287,39 +321,61 @@ class _RegistryListScreenState extends State<RegistryListScreen> {
                           ),
                         );
                       }
+                      final pageSize = widget.visibleRecordCount > 0
+                          ? widget.visibleRecordCount
+                          : 10;
+                      final pageCount = (records.length / pageSize).ceil();
+                      final page = _currentPage.clamp(0, pageCount - 1);
+                      final startIndex = page * pageSize;
+                      final endIndex = (startIndex + pageSize)
+                          .clamp(0, records.length)
+                          .toInt();
+                      final pageRecords = records.sublist(startIndex, endIndex);
                       return RefreshIndicator(
                         onRefresh: _reload,
                         child: Column(
                           children: [
-                            if (records.length > widget.visibleRecordCount)
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  18,
-                                  0,
-                                  18,
-                                  8,
-                                ),
-                                child: Text(
-                                  'Mostrando los primeros ${widget.visibleRecordCount} de ${records.length} registros.',
-                                  style: const TextStyle(
-                                    color: appMuted,
-                                    fontSize: 11,
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Mostrando ${startIndex + 1}–$endIndex '
+                                      'de ${records.length} registros.',
+                                      key: const Key('registryPageRange'),
+                                      style: const TextStyle(
+                                        color: appMuted,
+                                        fontSize: 11,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  if (pageCount > 1)
+                                    Text(
+                                      'Página ${page + 1} de $pageCount',
+                                      key: const Key('registryPageNumber'),
+                                      style: const TextStyle(
+                                        color: appMuted,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                ],
                               ),
+                            ),
                             Expanded(
                               child: ListView.builder(
+                                controller: _listScrollController,
                                 padding: const EdgeInsets.fromLTRB(
                                   18,
                                   0,
                                   18,
-                                  88,
+                                  16,
                                 ),
-                                itemCount: records.length
-                                    .clamp(0, widget.visibleRecordCount)
-                                    .toInt(),
+                                itemCount: pageRecords.length,
                                 itemBuilder: (context, index) {
-                                  final record = records[index];
+                                  final record = pageRecords[index];
                                   return _RecordTile(
                                     entity: widget.entity,
                                     record: record,
@@ -329,6 +385,42 @@ class _RegistryListScreenState extends State<RegistryListScreen> {
                                 },
                               ),
                             ),
+                            if (pageCount > 1)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  4,
+                                  12,
+                                  8,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    IconButton(
+                                      key: const Key(
+                                        'registryPreviousPageButton',
+                                      ),
+                                      tooltip: 'Página anterior',
+                                      onPressed: page == 0
+                                          ? null
+                                          : () => _goToPage(page - 1),
+                                      icon: const Icon(
+                                        Icons.chevron_left_rounded,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      key: const Key('registryNextPageButton'),
+                                      tooltip: 'Página siguiente',
+                                      onPressed: page >= pageCount - 1
+                                          ? null
+                                          : () => _goToPage(page + 1),
+                                      icon: const Icon(
+                                        Icons.chevron_right_rounded,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                           ],
                         ),
                       );
@@ -742,8 +834,8 @@ class _RegistryCreateScreenState extends State<RegistryCreateScreen> {
                 Text(
                   '${widget.initialRecord == null ? 'Registrar' : 'Editar'} '
                   '${widget.entity.label.toLowerCase()}',
-                  style: const TextStyle(
-                    color: appNavy,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                   ),
@@ -753,7 +845,10 @@ class _RegistryCreateScreenState extends State<RegistryCreateScreen> {
                   widget.initialRecord == null
                       ? 'El identificador ${widget.entity.prefix} se genera automáticamente.'
                       : 'ID: ${widget.initialRecord![widget.entity.idField]}',
-                  style: const TextStyle(color: appMuted, fontSize: 12),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 for (final field in widget.entity.createFields)
@@ -807,8 +902,8 @@ class _RegistryCreateScreenState extends State<RegistryCreateScreen> {
         children: [
           Text(
             field.label,
-            style: const TextStyle(
-              color: Color(0xFF344C6D),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -866,8 +961,8 @@ class _RegistryCreateScreenState extends State<RegistryCreateScreen> {
         children: [
           Text(
             field.label,
-            style: const TextStyle(
-              color: Color(0xFF344C6D),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -909,8 +1004,8 @@ class _RegistryCreateScreenState extends State<RegistryCreateScreen> {
         children: [
           Text(
             field.label,
-            style: const TextStyle(
-              color: Color(0xFF344C6D),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -1020,16 +1115,28 @@ class _RegistryCreateScreenState extends State<RegistryCreateScreen> {
     );
   }
 
-  InputDecoration _fieldDecoration({String? hintText}) => InputDecoration(
-    hintText: hintText,
-    filled: true,
-    fillColor: const Color(0xFFEDF2F7),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(9),
-      borderSide: BorderSide.none,
-    ),
-  );
+  InputDecoration _fieldDecoration({String? hintText}) {
+    final colors = Theme.of(context).colorScheme;
+    return InputDecoration(
+      hintText: hintText,
+      hintStyle: TextStyle(color: colors.onSurfaceVariant),
+      filled: true,
+      fillColor: colors.surfaceContainerHighest,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(9),
+        borderSide: BorderSide(color: colors.outline),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(9),
+        borderSide: BorderSide(color: colors.outline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(9),
+        borderSide: BorderSide(color: colors.primary, width: 2),
+      ),
+    );
+  }
 
   String _foreignRecordId(RegistryEntity entity, Map<String, dynamic> record) =>
       record[entity.idField]?.toString().trim() ?? '';
